@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TARIK TAMBANG ANAK HEBAT</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Quicksand', sans-serif; overflow: hidden; background: #000; user-select: none; }
+        .font-game { font-family: 'Fredoka', sans-serif; font-weight: 600; }
+        @keyframes splash-zoom { 0% { transform: scale(0.8); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.1); opacity: 1; } }
+        .animate-splash { animation: splash-zoom 5.5s ease-out forwards; }
+        .rope-pattern { background: repeating-linear-gradient(45deg, #8B4513, #8B4513 10px, #D2691E 10px, #D2691E 20px); box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .btn-jawaban { border-bottom: 4px solid rgba(0,0,0,0.2); transition: all 0.1s; display: flex; align-items: center; justify-content: center; text-align: center; word-break: break-word; overflow-wrap: break-word; }
+        .btn-jawaban:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 0; }
+        @keyframes pull-left { 0% { transform: translateX(0) scaleX(-1) rotate(0deg); } 50% { transform: translateX(-15px) scaleX(-1.05) rotate(5deg); } 100% { transform: translateX(0) scaleX(-1) rotate(0deg); } }
+        @keyframes pull-right { 0% { transform: translateX(0) scaleX(1) rotate(0deg); } 50% { transform: translateX(15px) scaleX(1.05) rotate(-5deg); } 100% { transform: translateX(0) scaleX(1) rotate(0deg); } }
+        .pull-animate-left { animation: pull-left 0.4s ease-in-out; }
+        .pull-animate-right { animation: pull-right 0.4s ease-in-out; }
+        .bg-pastel-animated { background: linear-gradient(-45deg, #FFDEE9, #B5FFFC, #E0C3FC, #8EC5FC); background-size: 400% 400%; animation: gradient 15s ease infinite; }
+        @keyframes gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #888; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxcPslfG-s8nTSrHychBXLdZmCye4t5sDOJR_HmAC0R8D9l1_VXP8F9NwUH1kY7c_vl9g/exec"; 
+
+        const ASSETS = {
+            bg: "https://i.imgur.com/dV5EDO3.png",
+            teamGirl: "https://i.imgur.com/9D155M8.png", 
+            teamBoy: "https://i.imgur.com/9D155M8.png",  
+            bgm: "https://github.com/ilindekguru/Lagulagu/raw/refs/heads/main/Kids%20Toddler%20Background%20Music%20Song%20For%20Videos%20-%20Background%20Music%20for%20Videos.mp3",
+            fanfare: "https://github.com/ilindekguru/Lagulagu/raw/refs/heads/main/brass-fanfare-with-timpani-and-winchimes-reverberated-146260.mp3"
+        };
+
+        const MATERI_LIST = [
+            { judul: "Personifikasi", ikon: "🌬️", warna: "text-blue-600", bg: "bg-blue-50", desc: "Melekatkan sifat manusia pada benda mati.", contoh: "Angin malam membisikkan pesan." },
+            { judul: "Metafora", ikon: "📖", warna: "text-purple-600", bg: "bg-purple-50", desc: "Perbandingan langsung tanpa kata hubung.", contoh: "Ibu adalah pelita hidupku." },
+            { judul: "Hiperbola", ikon: "🚀", warna: "text-orange-600", bg: "bg-orange-50", desc: "Ungkapan yang berlebihan dari kenyataan.", contoh: "Suaranya menggelegar membelah angkasa." }
+        ];
+
+        const DATABASE_SOAL = {
+            Personifikasi: [
+                { opts: ["Angin malam membisikkan pesan rindu kepada pepohonan.", "Suaranya sangat keras seperti petir.", "Ayah membanting tulang.", "Wajahnya cantik bagaikan bunga."], c: "Angin malam membisikkan pesan rindu kepada pepohonan." },
+                { opts: ["Pena itu menari-nari di atas kertas.", "Dunia ini luas seluas samudra.", "Ibu adalah malaikat pelindung.", "Larinya sangat cepat."], c: "Pena itu menari-nari di atas kertas." },
+                { opts: ["Matahari pagi menyapa penduduk desa.", "Rumahnya sangat kecil.", "Hati ibu selembut kapas.", "Teriakannya memecahkan telinga."], c: "Matahari pagi menyapa penduduk desa." },
+                { opts: ["Sirene ambulans menjerit-jerit.", "Wajahnya pucat seperti kertas.", "Buku adalah gudang ilmu.", "Sampah menumpuk setinggi gunung."], c: "Sirene ambulans menjerit-jerit." },
+                { opts: ["Awan mendung mulai menangis.", "Semangatnya berkobar bagaikan api.", "Adik adalah anak emas.", "Suara penyanyi itu merdu."], c: "Awan mendung mulai menangis." }
+            ],
+            Metafora: [
+                { opts: ["Ibu adalah pelita dalam kehidupan kami.", "Angin malam berbisik pelan.", "Suaranya keras seperti guntur.", "Ia menangis sejadi-jadinya."], c: "Ibu adalah pelita dalam kehidupan kami." },
+                { opts: ["Raja siang mulai menampakkan sinarnya.", "Bulan tersenyum pada kita.", "Wajahnya pucat bagai mayat.", "Ia berlari sangat kencang."], c: "Raja siang mulai menampakkan sinarnya." },
+                { opts: ["Deni adalah bintang kelas yang rendah hati.", "Lampu jalan menatapku tajam.", "Harganya setinggi langit biru.", "Ibu sedang memasak didapur."], c: "Deni adalah bintang kelas yang rendah hati." },
+                { opts: ["Kambing hitam itu terus saja disalahkan.", "Matahari menyapa pagi ini.", "Larinya secepat angin puyuh.", "Gunung itu sangat tinggi sekali."], c: "Kambing hitam itu terus saja disalahkan." },
+                { opts: ["Dewi malam mulai muncul di ufuk timur.", "Burung berkicau riang gembira.", "Wajahnya merah seperti tomat.", "Hatinya hancur berkeping-keping."], c: "Dewi malam mulai muncul di ufuk timur." }
+            ],
+            Hiperbola: [
+                { opts: ["Suaranya menggelegar membelah angkasa raya.", "Pena menari di atas kertas.", "Ibu adalah malaikat pelindung.", "Wajahnya cantik sekali."], c: "Suaranya menggelegar membelah angkasa raya." },
+                { opts: ["Cita-citanya setinggi langit ke tujuh.", "Matahari menyapa pagi hari.", "Ia adalah tangan kanan bos.", "Suaranya sangat lembut."], c: "Cita-citanya setinggi langit ke tujuh." },
+                { opts: ["Gedung-gedung itu mencakar langit ibu kota.", "Bulan bersembunyi di balik awan.", "Perpustakaan adalah jendela dunia.", "Masakannya sangat enak sekali."], c: "Gedung-gedung itu mencakar langit ibu kota." },
+                { opts: ["Hancur luluh hatiku melihat kejadian itu.", "Angin menari di pesisir pantai.", "Hati ibu selembut kain sutra.", "Bajunya bersih berwarna putih."], c: "Hancur luluh hatiku melihat kejadian itu." },
+                { opts: ["Keringatnya membanjiri seluruh ruangan kelas.", "Ombak berkejar-kejaran di laut.", "Ayah membanting tulang bekerja.", "Ia sangat rajin belajar setiap hari."], c: "Keringatnya membanjiri seluruh ruangan kelas." }
+            ]
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('splash');
+            const [category, setCategory] = useState(null);
+            const [ropePos, setRopePos] = useState(50);
+            const [questions, setQuestions] = useState({ A: [], B: [] });
+            const [qIndex, setQIndex] = useState({ A: 0, B: 0 });
+            const [feedback, setFeedback] = useState({ A: null, B: null });
+            const [isLocked, setIsLocked] = useState({ A: false, B: false });
+            const [pulling, setPulling] = useState(null);
+            const [winner, setWinner] = useState(null);
+            const [teamNames, setTeamNames] = useState({ A: 'TIM KIRI', B: 'TIM KANAN' });
+            const [inputNames, setInputNames] = useState({ A: '', B: '' });
+            const [leaderboard, setLeaderboard] = useState([]);
+            const [isMuted, setIsMuted] = useState(false);
+            const [isSaving, setIsSaving] = useState(false);
+
+            const bgm = useRef(new Audio(ASSETS.bgm));
+            const fanfare = useRef(new Audio(ASSETS.fanfare));
+
+            useEffect(() => {
+                const timer = setTimeout(() => setGameState('title'), 6000);
+                return () => clearTimeout(timer);
+            }, []);
+
+            const shuffle = (array) => {
+                const newArr = [...array];
+                for (let i = newArr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+                }
+                return newArr;
+            };
+
+            const toggleMute = () => {
+                const newMute = !isMuted;
+                setIsMuted(newMute);
+                bgm.current.muted = newMute;
+                fanfare.current.muted = newMute;
+            };
+
+            const startBgm = () => {
+                bgm.current.loop = true;
+                bgm.current.play().catch(e => console.log("Audio play failed", e));
+            };
+
+            const selectCategory = (cat) => {
+                setCategory(cat);
+                const pool = DATABASE_SOAL[cat];
+                setQuestions({
+                    A: shuffle(pool).map(q => ({ ...q, shuffled: shuffle(q.opts) })),
+                    B: shuffle(pool).map(q => ({ ...q, shuffled: shuffle(q.opts) }))
+                });
+                setGameState('gameplay');
+            };
+
+            const saveToGoogleSheet = async (pemenang, topik) => {
+                if (!APPS_SCRIPT_URL) return;
+                
+                setIsSaving(true);
+                const waktu = new Date().toLocaleString('id-ID');
+                const url = `${APPS_SCRIPT_URL}?pemenang=${encodeURIComponent(pemenang)}&topik=${encodeURIComponent(topik)}&waktu=${encodeURIComponent(waktu)}`;
+                
+                try {
+                    await fetch(url, { mode: 'no-cors' });
+                    console.log("Data dikirim!");
+                } catch (error) {
+                    console.error("Gagal kirim data:", error);
+                } finally {
+                    setIsSaving(false);
+                }
+            };
+
+            const handleAnswer = (team, ans) => {
+                if (isLocked[team] || feedback[team]) return;
+                const currentQ = questions[team][qIndex[team]];
+                if (ans === currentQ.c) {
+                    setFeedback(prev => ({ ...prev, [team]: 'BENAR!' }));
+                    setPulling(team);
+                    const newPos = team === 'A' ? ropePos - 5 : ropePos + 5;
+                    setTimeout(() => {
+                        setRopePos(newPos);
+                        setPulling(null);
+                        if (newPos <= 15) { endGame('A'); } 
+                        else if (newPos >= 85) { endGame('B'); } 
+                        else {
+                            setQIndex(prev => ({ ...prev, [team]: (prev[team] + 1) % questions[team].length }));
+                            setFeedback(prev => ({ ...prev, [team]: null }));
+                        }
+                    }, 600);
+                } else {
+                    setFeedback(prev => ({ ...prev, [team]: 'SALAH!' }));
+                    setIsLocked(prev => ({ ...prev, [team]: true }));
+                    setTimeout(() => {
+                        setIsLocked(prev => ({ ...prev, [team]: false }));
+                        setFeedback(prev => ({ ...prev, [team]: null }));
+                    }, 5000);
+                }
+            };
+
+            const endGame = (win) => {
+                const winName = win === 'A' ? teamNames.A : teamNames.B;
+                setWinner(win);
+                
+                const newEntry = {
+                    name: winName,
+                    category: category,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                };
+                setLeaderboard(prev => [newEntry, ...prev].slice(0, 10));
+                
+                saveToGoogleSheet(winName, category);
+                
+                setGameState('winner');
+                bgm.current.pause();
+                fanfare.current.play();
+            };
+
+            const resetGame = () => {
+                setRopePos(50);
+                setWinner(null);
+                setQIndex({ A: 0, B: 0 });
+                setFeedback({ A: null, B: null });
+                setGameState('menu');
+                fanfare.current.pause();
+                fanfare.current.currentTime = 0;
+                startBgm();
+            };
+
+            const AudioToggle = () => (
+                <button onClick={toggleMute} className="fixed top-4 left-4 z-[100] bg-white/90 p-3 rounded-full shadow-lg border-2 border-blue-400">
+                    <span className="text-2xl">{isMuted ? '🔇' : '🔊'}</span>
+                </button>
+            );
+
+            if (gameState === 'splash') {
+                return (
+                    <div className="h-screen w-screen bg-pastel-animated flex flex-col items-center justify-center relative overflow-hidden text-center">
+                        <h1 className="relative z-10 text-4xl md:text-6xl font-game text-blue-800 animate-splash px-4">
+                            Bu Bilqis<br/>mempersembahkan
+                        </h1>
+                    </div>
+                );
+            }
+
+            if (gameState === 'title') {
+                return (
+                    <div className="h-screen w-screen bg-cover bg-center flex flex-col items-center justify-center relative" style={{ backgroundImage: `url(${ASSETS.bg})` }}>
+                        <div className="absolute inset-0 bg-black/30"></div>
+                        <h1 className="relative z-10 text-5xl md:text-8xl text-white font-game text-center drop-shadow-2xl mb-16 px-4">
+                            TARIK TAMBANG<br/>ANAK HEBAT
+                        </h1>
+                        <button onClick={() => { setGameState('login'); startBgm(); }} className="relative z-10 bg-yellow-400 text-blue-900 font-game text-3xl md:text-5xl px-14 py-6 rounded-full shadow-2xl transition-all hover:scale-110 border-b-8 border-yellow-600">
+                            MASUK
+                        </button>
+                    </div>
+                );
+            }
+
+            if (gameState === 'login') {
+                return (
+                    <div className="h-screen w-screen bg-cover bg-center flex flex-col items-center justify-center p-8 relative" style={{ backgroundImage: `url(${ASSETS.bg})` }}>
+                        <div className="absolute inset-0 bg-white/60 backdrop-blur-sm"></div>
+                        <AudioToggle />
+                        <h2 className="relative z-10 text-3xl md:text-5xl font-game text-blue-800 mb-8 uppercase text-center">MASUKKAN NAMA TIM</h2>
+                        <div className="relative z-10 flex flex-col md:flex-row gap-8 mb-12">
+                            <div className="bg-white/90 p-6 rounded-3xl shadow-xl border-4 border-blue-400 flex flex-col items-center">
+                                <h3 className="text-xl font-game text-blue-600 mb-4">TIM KIRI</h3>
+                                <input type="text" maxLength="12" value={inputNames.A} onChange={e => setInputNames({...inputNames, A: e.target.value.toUpperCase()})} placeholder="NAMA..." className="border-4 border-blue-200 rounded-xl p-3 text-xl font-game text-center w-64 uppercase outline-none" />
+                            </div>
+                            <div className="bg-white/90 p-6 rounded-3xl shadow-xl border-4 border-pink-400 flex flex-col items-center">
+                                <h3 className="text-xl font-game text-pink-600 mb-4">TIM KANAN</h3>
+                                <input type="text" maxLength="12" value={inputNames.B} onChange={e => setInputNames({...inputNames, B: e.target.value.toUpperCase()})} placeholder="NAMA..." className="border-4 border-pink-200 rounded-xl p-3 text-xl font-game text-center w-64 uppercase outline-none" />
+                            </div>
+                        </div>
+                        <div className="relative z-10 flex gap-4">
+                            <button onClick={() => setGameState('title')} className="bg-gray-400 text-white font-game text-xl px-12 py-5 rounded-full">KEMBALI</button>
+                            <button onClick={() => { setTeamNames({ A: inputNames.A.trim() || 'TIM KIRI', B: inputNames.B.trim() || 'TIM KANAN' }); setGameState('menu'); }} className="bg-yellow-400 text-blue-900 font-game text-xl px-16 py-5 rounded-full shadow-2xl border-b-8 border-yellow-600">LANJUT</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'menu') {
+                return (
+                    <div className="h-screen w-screen bg-cover bg-center flex flex-col items-center p-8 relative" style={{ backgroundImage: `url(${ASSETS.bg})` }}>
+                        <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px]"></div>
+                        <AudioToggle />
+                        <h2 className="relative z-10 text-4xl font-game text-blue-800 mt-8 mb-8 drop-shadow">MENU UTAMA</h2>
+                        <div className="relative z-10 flex flex-wrap justify-center gap-4 items-center max-w-4xl">
+                            <button onClick={() => setGameState('materi')} className="bg-white p-4 rounded-3xl shadow-xl border-4 border-green-500 hover:scale-105 w-44 flex flex-col items-center">
+                                <span className="text-5xl mb-3">📚</span>
+                                <span className="text-lg font-game text-green-700">MATERI</span>
+                            </button>
+                            <button onClick={() => setGameState('pilih_majas')} className="bg-white p-4 rounded-3xl shadow-xl border-4 border-blue-500 hover:scale-105 w-44 flex flex-col items-center">
+                                <span className="text-5xl mb-3">🎮</span>
+                                <span className="text-lg font-game text-blue-700">BERMAIN</span>
+                            </button>
+                            <button onClick={() => setGameState('leaderboard')} className="bg-white p-4 rounded-3xl shadow-xl border-4 border-orange-500 hover:scale-105 w-44 flex flex-col items-center">
+                                <span className="text-5xl mb-3">🏆</span>
+                                <span className="text-lg font-game text-orange-700">PAPAN SKOR</span>
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'leaderboard') {
+                return (
+                    <div className="h-screen w-screen bg-white flex flex-col items-center p-6">
+                        <AudioToggle />
+                        <h2 className="text-4xl font-game text-orange-600 mt-10 mb-8">🏆 PAPAN PEMENANG</h2>
+                        <div className="w-full max-w-2xl bg-orange-50 rounded-3xl border-4 border-orange-200 shadow-lg flex-1 overflow-y-auto custom-scrollbar">
+                            <div className="bg-orange-200 p-4 grid grid-cols-3 text-orange-900 font-game">
+                                <span>PEMENANG</span><span>TOPIK</span><span className="text-right">WAKTU</span>
+                            </div>
+                            <div className="p-4 space-y-3">
+                                {leaderboard.map((entry, i) => (
+                                    <div key={i} className="bg-white p-4 rounded-xl shadow-sm border-2 border-orange-100 grid grid-cols-3 items-center font-bold">
+                                        <span className="text-orange-800 uppercase">{entry.name}</span>
+                                        <span className="text-center bg-orange-100 px-3 py-1 rounded-full text-xs text-orange-600">{entry.category}</span>
+                                        <span className="text-right text-gray-400">{entry.time}</span>
+                                    </div>
+                                ))}
+                                {leaderboard.length === 0 && <div className="text-center text-gray-400 py-10 italic">Belum ada skor tercatat</div>}
+                            </div>
+                        </div>
+                        <button onClick={() => setGameState('menu')} className="mt-8 bg-gray-600 text-white font-game text-2xl px-12 py-4 rounded-full">KEMBALI</button>
+                    </div>
+                );
+            }
+
+            if (gameState === 'materi') {
+                return (
+                    <div className="h-screen w-screen bg-white flex flex-col items-center p-6 overflow-y-auto custom-scrollbar">
+                        <AudioToggle />
+                        <h2 className="text-4xl font-game text-blue-800 mt-10 mb-8">BELAJAR MAJAS</h2>
+                        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {MATERI_LIST.map((m, i) => (
+                                <div key={i} className={`${m.bg} p-6 rounded-3xl border-4 border-gray-100 flex flex-col items-center text-center`}>
+                                    <span className="text-6xl mb-4">{m.ikon}</span>
+                                    <h3 className={`text-2xl font-game ${m.warna} mb-3 uppercase`}>{m.judul}</h3>
+                                    <p className="text-gray-600 mb-4">{m.desc}</p>
+                                    <div className="bg-white/80 p-4 rounded-xl border-2 border-dashed border-gray-300 w-full mt-auto italic text-gray-700">"{m.contoh}"</div>
+                                </div>
+                            ))}
+                        </div>
+                        <button onClick={() => setGameState('menu')} className="mt-10 bg-blue-600 text-white font-game text-2xl px-12 py-4 rounded-full">KEMBALI</button>
+                    </div>
+                );
+            }
+
+            if (gameState === 'pilih_majas') {
+                return (
+                    <div className="h-screen w-screen bg-cover bg-center flex flex-col items-center p-8 relative" style={{ backgroundImage: `url(${ASSETS.bg})` }}>
+                        <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px]"></div>
+                        <AudioToggle />
+                        <h2 className="relative z-10 text-4xl font-game text-blue-800 mt-12 mb-12">PILIH TOPIK</h2>
+                        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
+                            {Object.keys(DATABASE_SOAL).map(cat => (
+                                <button key={cat} onClick={() => selectCategory(cat)} className="bg-white/90 hover:bg-white p-8 rounded-3xl shadow-xl border-4 border-blue-300 transition-all hover:scale-105 flex flex-col items-center group">
+                                    <span className="text-7xl mb-4 group-hover:scale-110 transition-transform">{cat === 'Personifikasi' ? '🌬️' : cat === 'Metafora' ? '📖' : '🚀'}</span>
+                                    <span className="text-3xl font-game text-blue-800">{cat}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'gameplay') {
+                const qa = questions.A[qIndex.A];
+                const qb = questions.B[qIndex.B];
+                return (
+                    <div className="h-screen w-screen flex flex-col bg-white relative">
+                        <AudioToggle />
+                        <div className="h-[10%] grid grid-cols-2 gap-2 p-2 bg-blue-50/50">
+                             <div className="relative h-full w-full">
+                                <div className="absolute top-0 left-0 bg-blue-500 text-white text-[10px] px-3 py-1 rounded-full font-game uppercase">{teamNames.A}</div>
+                                {feedback.A && <div className={`absolute inset-0 flex items-center justify-center rounded-xl text-xl font-game text-white z-20 ${feedback.A === 'BENAR!' ? 'bg-green-500/80' : 'bg-red-500/80'}`}>{feedback.A}</div>}
+                             </div>
+                             <div className="relative h-full w-full">
+                                <div className="absolute top-0 right-0 bg-pink-500 text-white text-[10px] px-3 py-1 rounded-full font-game uppercase">{teamNames.B}</div>
+                                {feedback.B && <div className={`absolute inset-0 flex items-center justify-center rounded-xl text-xl font-game text-white z-20 ${feedback.B === 'BENAR!' ? 'bg-green-500/80' : 'bg-red-500/80'}`}>{feedback.B}</div>}
+                             </div>
+                        </div>
+                        <div className="h-[50%] relative bg-cover bg-bottom overflow-hidden" style={{ backgroundImage: `url(${ASSETS.bg})` }}>
+                            <div className="absolute top-[60%] w-[300%] h-5 rope-pattern transition-all duration-700" style={{ transform: `translate(${(50 - ropePos)}%, -50%)`, left: '-100%' }}>
+                                <div className="w-10 h-14 bg-yellow-400 border-4 border-white mx-auto"></div>
+                            </div>
+                            <img src={ASSETS.teamBoy} className={`absolute bottom-4 h-44 transition-all duration-700 ${pulling === 'A' ? 'pull-animate-left' : ''}`} style={{ left: `${ropePos - 22}%`, transform: `translateX(-50%) scaleX(-1)` }} />
+                            <img src={ASSETS.teamGirl} className={`absolute bottom-4 h-44 transition-all duration-700 ${pulling === 'B' ? 'pull-animate-right' : ''}`} style={{ left: `${ropePos + 22}%`, transform: `translateX(-50%)` }} />
+                        </div>
+                        <div className="h-[40%] grid grid-cols-2 gap-2 p-2 bg-gray-50 border-t-4 border-gray-200">
+                            <div className="grid grid-rows-4 gap-2">
+                                {qa && qa.shuffled.map((opt, i) => (
+                                    <button key={i} disabled={isLocked.A || feedback.A} onClick={() => handleAnswer('A', opt)} className={`btn-jawaban bg-blue-500 text-white font-bold text-[10px] rounded-xl shadow-lg border-b-4 border-blue-700 ${isLocked.A ? 'opacity-40 grayscale' : ''}`}>
+                                        <span className="line-clamp-2 px-1">{opt}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="grid grid-rows-4 gap-2">
+                                {qb && qb.shuffled.map((opt, i) => (
+                                    <button key={i} disabled={isLocked.B || feedback.B} onClick={() => handleAnswer('B', opt)} className={`btn-jawaban bg-pink-500 text-white font-bold text-[10px] rounded-xl shadow-lg border-b-4 border-pink-700 ${isLocked.B ? 'opacity-40 grayscale' : ''}`}>
+                                        <span className="line-clamp-2 px-1">{opt}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'winner') {
+                return (
+                    <div className="h-screen w-screen bg-yellow-400 flex flex-col items-center justify-center p-6 text-center">
+                        <AudioToggle />
+                        <h2 className="text-3xl font-game text-blue-900 mb-2">SELAMAT!</h2>
+                        <h1 className={`text-6xl font-game mb-4 ${winner === 'A' ? 'text-blue-700' : 'text-pink-700'}`}>
+                            {winner === 'A' ? teamNames.A : teamNames.B}<br/>JUARA!
+                        </h1>
+                        <p className="text-blue-800 font-bold mb-8 italic">
+                            {isSaving ? "⏳ Sedang mencatat skor..." : "✅ Skor sudah masuk ke Google Sheet!"}
+                        </p>
+                        <button onClick={resetGame} className="bg-blue-600 text-white font-game text-2xl px-16 py-6 rounded-full shadow-2xl border-b-8 border-blue-800">
+                            KEMBALI KE MENU
+                        </button>
+                    </div>
+                );
+            }
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
